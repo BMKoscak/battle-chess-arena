@@ -76,10 +76,27 @@ const hud = {
   tagD: document.getElementById('tagD'),
   hpA: document.getElementById('hpA'),
   hpD: document.getElementById('hpD'),
+  hpNumA: document.getElementById('hpNumA'),
+  hpNumD: document.getElementById('hpNumD'),
   vsBadge: document.getElementById('vsBadge'),
   rightFighter: document.querySelector('#battleHud .fighter.right'),
   banner: document.getElementById('banner'),
   skipBtn,
+};
+
+const combatHud = {
+  bar: document.getElementById('combatBar'),
+  specialSlot: document.getElementById('specialSlot'),
+  specialCd: document.getElementById('specialCd'),
+  specialName: document.getElementById('specialName'),
+  dodgeSlot: document.getElementById('dodgeSlot'),
+  dodgeCd: document.getElementById('dodgeCd'),
+  guardSlot: document.getElementById('guardSlot'),
+  comboPips: [
+    document.getElementById('pip1'),
+    document.getElementById('pip2'),
+    document.getElementById('pip3'),
+  ],
 };
 
 // ---------------------------------------------------------------- Renderer & Post-Processing
@@ -615,70 +632,147 @@ function getRookCastleSquares(move) {
   return null;
 }
 
-function shouldRunArenaBattle(move) {
+function getBattlePlan(move) {
   const pref = battlesSel.value;
-  if (pref === 'off') return false;
-  if (pref === 'captures') return Boolean(move.captured);
-  return true;
+  const isHumanMove = modeSel.value === 'pvp' || move.color === 'w';
+  if (pref === 'off') return { arena: false, playable: false };
+  if (pref === 'cinematic') return { arena: true, playable: false };
+  if (pref === 'play_captures') {
+    if (move.captured) return { arena: true, playable: true };
+    return { arena: false, playable: false };
+  }
+  // play_all: human fights every move; Black AI captures trigger playable defense; AI quiet moves run fast claim
+  if (isHumanMove || move.captured) return { arena: true, playable: true };
+  return { arena: true, playable: false };
+}
+
+async function slideMoveOnBoard(move, moveInfo) {
+  playSlide();
+  const movingMesh = pieceMeshes[move.from];
+  const fromPos = sqToWorld(move.from);
+  const toPos = sqToWorld(move.to);
+
+  if (move.captured) {
+    const capSq = move.flags.includes('e') ? `${move.to[0]}${move.from[1]}` : move.to;
+    if (pieceMeshes[capSq]) {
+      piecesGroup.remove(pieceMeshes[capSq]);
+      delete pieceMeshes[capSq];
+    }
+  }
+
+  const slideJobs = [];
+  if (movingMesh) {
+    slideJobs.push(animatePieceSlide(movingMesh, fromPos, toPos, move.piece === 'n'));
+  }
+  const castle = getRookCastleSquares(move);
+  if (castle && pieceMeshes[castle.from]) {
+    slideJobs.push(animatePieceSlide(pieceMeshes[castle.from], sqToWorld(castle.from), sqToWorld(castle.to), false));
+  }
+  await Promise.all(slideJobs);
+  syncBoardPieces();
+
+  if (moveInfo.isCheckmate) playVictory();
+  else if (moveInfo.isCheck) playCheck();
 }
 
 async function commitMove(moveSpec) {
   if (animating || chess.isGameOver()) return;
-  const move = chess.move(moveSpec);
+
+  // Validate on a clone first so losing a playable duel keeps chess.js 100% legal!
+  const preview = new Chess(chess.fen());
+  const move = preview.move(moveSpec);
   if (!move) return;
 
   selectedSq = null;
   legalMoves = [];
-  lastMove = { from: move.from, to: move.to };
   refreshOverlays();
 
   const moveInfo = {
     ...move,
-    isCheck: chess.inCheck(),
-    isCheckmate: chess.isCheckmate(),
+    isCheck: preview.inCheck(),
+    isCheckmate: preview.isCheckmate(),
   };
+
+  const plan = getBattlePlan(move);
+  const playerSide = modeSel.value === 'ai' ? 'w' : move.color;
+  const isHumanAttack = modeSel.value === 'pvp' || move.color === 'w';
 
   animating = true;
   updateUI();
 
-  if (shouldRunArenaBattle(move) && arenaDirector) {
-    await arenaDirector.playMoveBattle(moveInfo);
-    syncBoardPieces();
+  let outcome = 'attacker_won';
+  if (plan.arena && arenaDirector) {
+    const res = await arenaDirector.playMoveBattle(moveInfo, { playable: plan.playable, playerSide });
+    outcome = res?.outcome || 'attacker_won';
   } else {
-    playSlide();
-    const movingMesh = pieceMeshes[move.from];
-    const fromPos = sqToWorld(move.from);
-    const toPos = sqToWorld(move.to);
-
-    if (move.captured) {
-      const capSq = move.flags.includes('e') ? `${move.to[0]}${move.from[1]}` : move.to;
-      if (pieceMeshes[capSq]) {
-        piecesGroup.remove(pieceMeshes[capSq]);
-        delete pieceMeshes[capSq];
-      }
+    chess.move(moveSpec);
+    lastMove = { from: move.from, to: move.to };
+    await slideMoveOnBoard(move, moveInfo);
+    animating = false;
+    refreshOverlays();
+    updateUI();
+    if (modeSel.value === 'ai' && !chess.isGameOver() && chess.turn() === 'b') {
+      requestAIMove();
     }
-
-    const slideJobs = [];
-    if (movingMesh) {
-      slideJobs.push(animatePieceSlide(movingMesh, fromPos, toPos, move.piece === 'n'));
-    }
-    const castle = getRookCastleSquares(move);
-    if (castle && pieceMeshes[castle.from]) {
-      slideJobs.push(animatePieceSlide(pieceMeshes[castle.from], sqToWorld(castle.from), sqToWorld(castle.to), false));
-    }
-    await Promise.all(slideJobs);
-    syncBoardPieces();
-
-    if (moveInfo.isCheckmate) playVictory();
-    else if (moveInfo.isCheck) playCheck();
+    return;
   }
 
-  animating = false;
-  refreshOverlays();
-  updateUI();
+  if (outcome === 'cancelled') {
+    animating = false;
+    refreshOverlays();
+    updateUI();
+    return;
+  }
 
-  if (modeSel.value === 'ai' && !chess.isGameOver() && chess.turn() === 'b') {
-    requestAIMove();
+  if (outcome === 'attacker_won') {
+    chess.move(moveSpec);
+    lastMove = { from: move.from, to: move.to };
+    syncBoardPieces();
+    animating = false;
+    refreshOverlays();
+    updateUI();
+    if (modeSel.value === 'ai' && !chess.isGameOver() && chess.turn() === 'b') {
+      requestAIMove();
+    }
+    return;
+  }
+
+  // outcome === 'defender_won'
+  if (isHumanAttack) {
+    // Player lost their attack duel — do NOT commit move; let them retry or choose another!
+    syncBoardPieces();
+    animating = false;
+    refreshOverlays();
+    updateUI();
+    statusEl.textContent = 'Attack repelled! Retry or pick another move.';
+    return;
+  }
+
+  // Player successfully DEFENDED their piece against Black AI capture!
+  // Force Black to retreat with a legal non-capture fallback move if one exists.
+  const quietMoves = chess.moves({ verbose: true }).filter((m) => !m.captured);
+  if (quietMoves.length > 0) {
+    const fallback = quietMoves[Math.floor(Math.random() * quietMoves.length)];
+    const executed = chess.move({ from: fallback.from, to: fallback.to, promotion: fallback.promotion });
+    lastMove = { from: executed.from, to: executed.to };
+    await slideMoveOnBoard(executed, {
+      ...executed,
+      isCheck: chess.inCheck(),
+      isCheckmate: chess.isCheckmate(),
+    });
+    animating = false;
+    refreshOverlays();
+    updateUI();
+    statusEl.textContent = 'Capture deflected! Black forced to retreat.';
+  } else {
+    // Forced capture (only legal move in check, etc.) — preserve chess legality
+    chess.move(moveSpec);
+    lastMove = { from: move.from, to: move.to };
+    syncBoardPieces();
+    animating = false;
+    refreshOverlays();
+    updateUI();
+    statusEl.textContent = 'Defended bravely, but Black had no other legal move!';
   }
 }
 
@@ -799,6 +893,8 @@ function handleSquareClick(sq) {
   refreshOverlays();
 }
 
+renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
 renderer.domElement.addEventListener('pointerdown', (e) => {
   downX = e.clientX;
   downY = e.clientY;
@@ -904,14 +1000,18 @@ qualitySel.addEventListener('change', () => applyQuality(qualitySel.value));
 skipBtn.addEventListener('click', () => arenaDirector?.skip());
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' || e.code === 'Escape') {
+  if (e.code === 'Escape') {
     if (arenaDirector?.isActive) {
       e.preventDefault();
       arenaDirector.skip();
-    } else if (pendingPromo && e.code === 'Escape') {
+    } else if (pendingPromo) {
       pendingPromo = null;
       promoEl.classList.add('hidden');
     }
+  } else if (e.code === 'Space' && arenaDirector?.isActive && !arenaDirector.isPlayableCombat) {
+    // Only allow Space to skip non-playable cinematic duels (Space is Dodge Roll during playable fights!)
+    e.preventDefault();
+    arenaDirector.skip();
   }
 });
 
@@ -1079,6 +1179,7 @@ async function boot() {
       arenaRoot,
       vfx,
       hud,
+      combatHud,
       postfx,
       onCombatText: spawnCombatText,
     });

@@ -84,14 +84,27 @@ flowchart LR
 
 ## Controls & Graphics Tiers
 
+### Chess Board Mode
 | Control | Action |
 | :--- | :--- |
 | **Click** piece / tile | Select a piece and move to a highlighted legal square |
 | **Drag** | Orbit camera around the board |
 | **Scroll** | Zoom in / out |
-| **Space** / **Esc** | Skip the active arena battle (or cancel promotion modal) |
 | **Flip View** | Snap camera between White and Black sides |
 | **Sound** / **Music** | Toggle master audio or adaptive orchestral soundtrack independently |
+
+### Playable Arena Combat Mode
+| Control | Action |
+| :--- | :--- |
+| **`WASD`** / **Arrow Keys** | Move 360° inside the Clockwork Cathedral arena |
+| **Mouse Cursor** | Aim strikes, arcane bolts, and special attacks |
+| **`Left-Click`** / **`J`** | 3-hit light melee combo (or aimed arcane bolt for Bishop) |
+| **`Right-Click`** / **`K`** | Class signature Heavy Special (*Shield Slam*, *Lance Charge*, *Prism Beam*, *Meteor Quake*, *Starburst Cleave*, *Royal Lightning*) |
+| **`Space`** | Dodge Roll / Dash with invulnerability i-frames (*Perfect Dodge* resets 50% of Special cooldown) |
+| **`Shift`** / **`E`** | Hold to Guard (`70%` damage reduction); tap right before impact for **Perfect Parry** (staggers boss for `2× CRIT`) |
+| **`Esc`** | Auto-resolve the current battle (in Cinematic Auto-Duel mode, **`Space`** also skips) |
+
+Win your attack duel to complete the chess move; lose it and the attack is repelled! When the Black AI tries to capture your piece, you step in to **defend it**—win and Black is forced to retreat with a legal non-capture move.
 
 | Graphics Preset | Rendering Behavior |
 | :--- | :--- |

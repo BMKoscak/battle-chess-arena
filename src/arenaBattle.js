@@ -9,6 +9,7 @@ import {
   getShardTemplate,
 } from './assets.js';
 import { createClockHands, createVolumetricGodRays } from './postfx.js';
+import { PlayableCombatSession } from './arenaCombat.js';
 import {
   playCheck,
   playClash,
@@ -49,7 +50,7 @@ function seg(t, a, b) {
 const SIDE_LABEL = { w: 'White', b: 'Black' };
 
 export class ArenaBattleDirector {
-  constructor({ scene, camera, controls, boardStage, arenaRoot, vfx, hud, postfx, onCombatText }) {
+  constructor({ scene, camera, controls, boardStage, arenaRoot, vfx, hud, combatHud, postfx, onCombatText }) {
     this.scene = scene;
     this.camera = camera;
     this.controls = controls;
@@ -57,6 +58,7 @@ export class ArenaBattleDirector {
     this.arenaRoot = arenaRoot;
     this.vfx = vfx;
     this.hud = hud;
+    this.combatHud = combatHud || null;
     this.postfx = postfx || null;
     this.onCombatText = onCombatText || null;
 
@@ -64,7 +66,6 @@ export class ArenaBattleDirector {
     this.stage.name = 'battleStage';
     scene.add(this.stage);
 
-    // Spinning brass clockwork gears
     this.gears = [];
     this.arenaRoot.traverse((obj) => {
       obj.userData.baseY = obj.position.y;
@@ -73,11 +74,9 @@ export class ArenaBattleDirector {
       if (obj.name === 'ClockGear3') this.gears.push({ obj, speed: 0.34 });
     });
 
-    // Volumetric golden cathedral sunbeam god-rays inside the arena
     this.godRays = createVolumetricGodRays();
     this.arenaRoot.add(this.godRays.group);
 
-    // Live animated 3D brass clock hands on the two colossal wall clocks
     this.giantClockL = createClockHands(3.15, 10, 10);
     this.giantClockL.group.position.set(-5.0, 5.6, -13.72);
     this.arenaRoot.add(this.giantClockL.group);
@@ -86,7 +85,6 @@ export class ArenaBattleDirector {
     this.giantClockR.group.position.set(5.0, 5.6, -13.72);
     this.arenaRoot.add(this.giantClockR.group);
 
-    // 6 warm flickering candelabra point lights around r=11.6
     this.candelabraLights = [];
     for (let i = 0; i < 6; i++) {
       const a = (Math.PI * 2 * (i + 0.5)) / 6;
@@ -98,20 +96,19 @@ export class ArenaBattleDirector {
       this.candelabraLights.push(light);
     }
 
-    // Overhead warm cathedral spotlight
     this.spotLight = new THREE.SpotLight(0xffe1ad, 0, 38, Math.PI * 0.36, 0.6, 1.8);
     this.spotLight.position.set(0, 16, 4);
     this.spotLight.target.position.set(0, 0, 0);
     this.arenaRoot.add(this.spotLight);
     this.arenaRoot.add(this.spotLight.target);
 
-    // Dynamic colored fighter ground-glow lights (reflect across glossy marble!)
     this.atkLight = new THREE.PointLight(0x56f0ff, 0, 7.5, 2);
     this.defLight = new THREE.PointLight(0xff5a1f, 0, 7.5, 2);
     this.stage.add(this.atkLight);
     this.stage.add(this.defLight);
 
     this.active = null;
+    this.combatSession = null;
     this.savedCamPos = new THREE.Vector3();
     this.savedTarget = new THREE.Vector3();
     this.shake = 0;
@@ -129,6 +126,10 @@ export class ArenaBattleDirector {
     return this.active !== null;
   }
 
+  get isPlayableCombat() {
+    return Boolean(this.active && this.active.playable);
+  }
+
   get phaseName() {
     return this.active ? this.active.phase : 'idle';
   }
@@ -141,7 +142,7 @@ export class ArenaBattleDirector {
     if (this.onCombatText) this.onCombatText(worldPos, text, kind);
   }
 
-  pulsePostFx(chromatic = 0.008, flash = 0.22) {
+  pulsePostFx(chromatic = 0.008, flash = 0.14) {
     if (!this.postfx) return;
     this.postfx.chromatic = Math.max(this.postfx.chromatic, chromatic);
     this.postfx.flash = Math.max(this.postfx.flash, flash);
@@ -169,6 +170,10 @@ export class ArenaBattleDirector {
   }
 
   disposeStage() {
+    if (this.combatSession) {
+      this.combatSession.dispose();
+      this.combatSession = null;
+    }
     const keep = new Set([this.atkLight, this.defLight]);
     for (let i = this.stage.children.length - 1; i >= 0; i--) {
       const c = this.stage.children[i];
@@ -186,8 +191,11 @@ export class ArenaBattleDirector {
     this.defLight.intensity = 0;
   }
 
-  playMoveBattle(moveInfo) {
+  playMoveBattle(moveInfo, options = {}) {
     this.cancel();
+
+    const playable = Boolean(options.playable && this.combatHud);
+    const playerSide = options.playerSide || moveInfo.color;
 
     this.savedCamPos.copy(this.camera.position);
     this.savedTarget.copy(this.controls.target);
@@ -199,6 +207,8 @@ export class ArenaBattleDirector {
     const isCastle = Boolean(moveInfo.flags && (moveInfo.flags.includes('k') || moveInfo.flags.includes('q')));
     const attackerColor = moveInfo.color;
     const defenderColor = attackerColor === 'w' ? 'b' : 'w';
+    const playerIsAttacker = playerSide === attackerColor;
+
     const atkAccent = getAccentColor(attackerColor);
     const atkGlow = getGlowColor(attackerColor);
     const defAccent = isCapture ? getAccentColor(defenderColor) : atkGlow;
@@ -215,12 +225,14 @@ export class ArenaBattleDirector {
     this.hud.skipBtn.classList.remove('hidden');
     this.hud.nameA.textContent = atkName;
     this.hud.nameD.textContent = defName;
-    this.hud.tagA.textContent = isCapture ? 'CHALLENGER' : 'VANGUARD';
-    this.hud.tagD.textContent = isCapture ? 'GUARDIAN' : 'TERRITORY';
+    this.hud.tagA.textContent = playable && playerIsAttacker ? 'YOU' : (isCapture ? 'CHALLENGER' : 'VANGUARD');
+    this.hud.tagD.textContent = playable && !playerIsAttacker ? 'YOU (DEFEND)' : (isCapture ? 'GUARDIAN' : 'TERRITORY');
     this.hud.vsBadge.textContent = isCapture ? 'VS' : '⚔';
     this.hud.rightFighter.classList.toggle('seal', !isCapture);
     this.setHp(this.hud.hpA, 100);
     this.setHp(this.hud.hpD, 100);
+    if (this.hud.hpNumA) this.hud.hpNumA.textContent = '';
+    if (this.hud.hpNumD) this.hud.hpNumD.textContent = '';
 
     this.atkLight.color.setHex(atkGlow);
     this.defLight.color.setHex(defGlow);
@@ -290,8 +302,13 @@ export class ArenaBattleDirector {
     return new Promise((resolve) => {
       this.active = {
         kind: isCapture ? 'duel' : 'claim',
+        playable,
+        playerIsAttacker,
+        outcome: 'attacker_won',
         moveInfo,
         time: 0,
+        resolveTime: 0,
+        outTime: 0,
         duration: isCapture ? 4.85 : 2.95,
         phase: 'transform_in',
         fired: {},
@@ -314,7 +331,7 @@ export class ArenaBattleDirector {
     });
   }
 
-  finish(restoreCam = true) {
+  finish(outcome = 'attacker_won', restoreCam = true) {
     if (!this.active) return;
     const { resolve } = this.active;
     this.active = null;
@@ -334,6 +351,7 @@ export class ArenaBattleDirector {
     document.body.classList.remove('battle');
     this.hud.battleHud.classList.add('hidden');
     this.hud.skipBtn.classList.add('hidden');
+    if (this.combatHud?.bar) this.combatHud.bar.classList.add('hidden');
     this.hud.rightFighter.classList.remove('seal');
 
     if (restoreCam) {
@@ -345,17 +363,17 @@ export class ArenaBattleDirector {
     this.shake = 0;
     this.slowMoTimer = 0;
 
-    if (resolve) resolve();
+    if (resolve) resolve({ outcome });
   }
 
   skip() {
     if (!this.active) return;
-    this.finish(true);
+    this.finish('attacker_won', true);
   }
 
   cancel() {
     if (!this.active) return;
-    this.finish(true);
+    this.finish('cancelled', true);
   }
 
   getFinishBanner(moveInfo) {
@@ -376,7 +394,6 @@ export class ArenaBattleDirector {
     const st = this.active;
     if (!st) return;
 
-    // Bullet-time slow-mo dilation on finishing blow!
     let timeScale = 1.0;
     if (this.slowMoTimer > 0) {
       this.slowMoTimer = Math.max(0, this.slowMoTimer - rawDt);
@@ -388,7 +405,6 @@ export class ArenaBattleDirector {
     this.shaderTime += dt;
     const t = st.time;
 
-    // Spin colossal brass clockwork gears & live giant Roman clock hands (freeze subtly in slow-mo!)
     for (const g of this.gears) {
       g.obj.rotateY(dt * g.speed);
     }
@@ -396,7 +412,6 @@ export class ArenaBattleDirector {
     this.giantClockR.update(dt, -3.2);
     this.godRays.update(this.shaderTime);
 
-    // Track dynamic colored fighter glow lights across the glossy marble floor
     this.atkLight.position.set(st.atkWarrior.root.position.x, 1.5, st.atkWarrior.root.position.z + 0.5);
     this.atkLight.intensity = st.atkWarrior.root.visible ? 5.5 : 0;
     if (st.defWarrior) {
@@ -407,7 +422,6 @@ export class ArenaBattleDirector {
       this.defLight.intensity = st.obelisk.visible ? 4.0 : 0;
     }
 
-    // Flicker candelabra lights & cathedral spotlight
     const vis = clamp01((this.arenaRoot.position.y + 18) / 18);
     this.candelabraLights.forEach((l, i) => {
       const flicker = 0.84 + Math.sin(this.shaderTime * 14 + i * 2.1) * 0.12 + Math.sin(this.shaderTime * 27 + i) * 0.06;
@@ -415,19 +429,222 @@ export class ArenaBattleDirector {
     });
     this.spotLight.intensity = 18 * vis;
 
-    if (st.kind === 'duel') {
+    if (st.playable) {
+      this.updatePlayable(st, dt, t);
+    } else if (st.kind === 'duel') {
       this.updateDuel(st, t);
+      if (t >= st.duration) this.finish('attacker_won', true);
     } else {
       this.updateClaim(st, t);
+      if (t >= st.duration) this.finish('attacker_won', true);
     }
 
     this.applyCameraShake(rawDt);
+  }
 
-    if (t >= st.duration) {
-      this.finish(true);
+  // ---------------------------------------------------------------- Playable Combat Lifecycle
+  updatePlayable(st, dt, t) {
+    // Phase 1: Transform In (0 -> 0.95s)
+    if (st.phase === 'transform_in') {
+      this.triggerOnce(st, 'play_in', () => {
+        playTransformIn();
+        this.pulsePostFx(0.006, 0.06);
+        this.showBanner(st.playerIsAttacker ? 'FIGHT!' : 'DEFEND!', 0.85);
+      });
+
+      const wIn = seg(t, 0.0, 0.78);
+      this.updateWorldTransform(wIn, 0);
+
+      if (t < 0.52) {
+        const spin = seg(t, 0.1, 0.52);
+        st.atkChess.visible = true;
+        st.atkChess.rotation.y = Math.PI / 2 + spin * spin * Math.PI * 5;
+        st.atkChess.position.y = Math.sin(spin * Math.PI) * 0.55;
+        st.atkChess.scale.setScalar(2.65 * (1 - spin * 0.45));
+        if (st.defChess) {
+          st.defChess.visible = true;
+          st.defChess.rotation.y = -Math.PI / 2 - spin * spin * Math.PI * 5;
+          st.defChess.position.y = Math.sin(spin * Math.PI) * 0.55;
+          st.defChess.scale.setScalar(2.65 * (1 - spin * 0.45));
+        }
+      }
+
+      if (t >= 0.3) {
+        this.triggerOnce(st, 'play_morph', () => {
+          this.vfx.spawnTransformVortex(new THREE.Vector3(st.atkStartX, 0, 0), st.atkGlow, 0.6);
+          this.vfx.spawnShockwave(new THREE.Vector3(st.atkStartX, 0.06, 0), st.atkAccent, 3.2, 0.45);
+          if (st.defWarrior) {
+            this.vfx.spawnTransformVortex(new THREE.Vector3(st.defStartX, 0, 0), st.defGlow, 0.6);
+            this.vfx.spawnShockwave(new THREE.Vector3(st.defStartX, 0.06, 0), st.defAccent, 3.2, 0.45);
+          }
+          if (st.extraWarrior) {
+            this.vfx.spawnTransformVortex(st.extraWarrior.root.position.clone(), st.atkGlow, 0.55);
+          }
+        });
+      }
+
+      if (st.obelisk) {
+        st.obelisk.scale.setScalar(Math.max(0.01, easeOutCubic(seg(t, 0.28, 0.78))));
+      }
+
+      if (t >= 0.52) {
+        st.atkChess.visible = false;
+        st.atkWarrior.root.visible = true;
+        const pop = easeOutCubic(seg(t, 0.52, 0.85));
+        st.atkWarrior.root.scale.setScalar(st.atkWarrior.scale * 1.62 * (0.22 + 0.78 * pop));
+        st.atkWarrior.animatePose('idle', 0, t);
+        if (st.defChess && st.defWarrior) {
+          st.defChess.visible = false;
+          st.defWarrior.root.visible = true;
+          st.defWarrior.root.scale.setScalar(st.defWarrior.scale * 1.62 * (0.22 + 0.78 * pop));
+          st.defWarrior.animatePose('idle', 0, t);
+        }
+        if (st.extraChess && st.extraWarrior) {
+          st.extraChess.visible = false;
+          st.extraWarrior.root.visible = true;
+          st.extraWarrior.root.scale.setScalar(st.extraWarrior.scale * 1.48 * (0.22 + 0.78 * pop));
+          st.extraWarrior.animatePose('idle', 0, t);
+        }
+      }
+
+      const camP = easeInOutCubic(wIn);
+      this.camera.position.lerpVectors(this.savedCamPos, new THREE.Vector3(0, 8.2, 10.6), camP);
+      st.camTargetLook.lerpVectors(this.savedTarget, new THREE.Vector3(0, 1.45, -0.8), camP);
+      this.controls.target.copy(st.camTargetLook);
+      this.camera.lookAt(st.camTargetLook);
+
+      if (t >= 0.95) {
+        st.atkWarrior.root.scale.setScalar(st.atkWarrior.scale * 1.62);
+        if (st.defWarrior) st.defWarrior.root.scale.setScalar(st.defWarrior.scale * 1.62);
+        if (st.extraWarrior) st.extraWarrior.root.scale.setScalar(st.extraWarrior.scale * 1.48);
+        if (st.obelisk) st.obelisk.scale.setScalar(1);
+
+        st.phase = 'combat';
+        const playerWarrior = st.playerIsAttacker ? st.atkWarrior : st.defWarrior;
+        const enemyWarrior = st.playerIsAttacker ? st.defWarrior : st.atkWarrior;
+        const enemyType = st.playerIsAttacker ? (st.moveInfo.captured || 'p') : st.moveInfo.piece;
+
+        this.combatSession = new PlayableCombatSession({
+          stage: this.stage,
+          camera: this.camera,
+          vfx: this.vfx,
+          hud: this.hud,
+          combatHud: this.combatHud,
+          playerWarrior,
+          enemyWarrior,
+          obelisk: st.obelisk,
+          playerIsAttacker: st.playerIsAttacker,
+          enemyType,
+          onCombatText: (p, txt, kind) => this.emitCombatText(p, txt, kind),
+          onPostFx: (ch, fl) => this.pulsePostFx(ch, fl),
+          onShake: (s) => { this.shake = Math.max(this.shake, s); },
+          onSlowMo: (s) => { this.slowMoTimer = Math.max(this.slowMoTimer, s); },
+          onEnd: (outcome) => {
+            if (!this.active || this.active.phase !== 'combat') return;
+            st.outcome = outcome;
+            st.phase = 'resolve';
+            st.resolveTime = 0;
+
+            const loserObj = outcome === 'attacker_won'
+              ? (st.defWarrior ? st.defWarrior.root : st.obelisk)
+              : st.atkWarrior.root;
+            const winnerObj = outcome === 'attacker_won' ? st.atkWarrior : st.defWarrior;
+            const loserColor = outcome === 'attacker_won' ? st.defAccent : st.atkAccent;
+            const winnerColor = outcome === 'attacker_won' ? st.atkAccent : st.defAccent;
+
+            if (loserObj) {
+              const lp = loserObj.position.clone();
+              loserObj.visible = false;
+              this.vfx.spawnLightningPillar(lp, winnerColor, 0.55);
+              this.vfx.spawnCraterDecal(lp, 3.3, 2.2);
+              this.vfx.spawnShatter(new THREE.Vector3(lp.x, 0.5, lp.z), loserColor, getShardTemplate(), 38);
+              this.vfx.spawnSparks(new THREE.Vector3(lp.x, 1.8, lp.z), winnerColor, 54, 12);
+              this.vfx.spawnShockwave(new THREE.Vector3(lp.x, 0.08, lp.z), winnerColor, 6.8, 0.6);
+            }
+            if (winnerObj) winnerObj.animatePose('victory', 0.5, t);
+
+            this.slowMoTimer = 0.26;
+            this.shake = 0.68;
+            this.pulsePostFx(0.008, 0.12);
+            playShatter();
+
+            if (outcome === 'attacker_won') {
+              if (st.moveInfo.isCheckmate) playVictory();
+              else if (st.moveInfo.isCheck) {
+                playCheck();
+                playCrowdCheer();
+              } else {
+                playCrowdCheer();
+              }
+              const msg = st.playerIsAttacker ? this.getFinishBanner(st.moveInfo) : 'DEFEATED!';
+              this.showBanner(msg, 0.95);
+            } else {
+              playCrowdCheer();
+              this.showBanner(st.playerIsAttacker ? 'REPELLED!' : 'DEFENDED!', 0.95);
+            }
+
+            if (this.combatSession) {
+              this.combatSession.dispose();
+              this.combatSession = null;
+            }
+          },
+        });
+      }
+      return;
+    }
+
+    // Phase 2: Live Player-Controlled Combat
+    if (st.phase === 'combat') {
+      if (this.combatSession) this.combatSession.update(dt);
+      if (st.extraWarrior) st.extraWarrior.animatePose('victory', 0.5, t);
+      return;
+    }
+
+    // Phase 3: Victory / Defeat Resolution (0 -> 0.95s)
+    if (st.phase === 'resolve') {
+      st.resolveTime += dt;
+      const winner = st.outcome === 'attacker_won' ? st.atkWarrior : st.defWarrior;
+      if (winner) winner.animatePose('victory', st.resolveTime, t);
+      if (st.extraWarrior) st.extraWarrior.animatePose('victory', st.resolveTime, t);
+      if (st.resolveTime >= 0.95) {
+        st.phase = 'transform_out';
+        st.outTime = 0;
+        playTransformOut();
+        if (winner) this.vfx.spawnTransformVortex(winner.root.position.clone(), st.atkGlow, 0.52);
+      }
+      return;
+    }
+
+    // Phase 4: Transform Back to Candlelit Parlor (0 -> 0.85s)
+    st.outTime += dt;
+    const out = seg(st.outTime, 0, 0.85);
+    const survivor = st.outcome === 'attacker_won' ? st.atkWarrior : st.defWarrior;
+    const survivorChess = st.outcome === 'attacker_won' ? st.atkChess : st.defChess;
+    if (survivor && survivorChess) {
+      if (out < 0.35) {
+        survivor.root.scale.setScalar(survivor.scale * 1.62 * (1 - (out / 0.35) * 0.7));
+      } else {
+        survivor.root.visible = false;
+        survivorChess.visible = true;
+        survivorChess.position.copy(survivor.root.position);
+        survivorChess.scale.setScalar(2.65 * (1 - seg(out, 0.35, 0.9)));
+        survivorChess.rotation.y += 0.25;
+      }
+    }
+    if (st.extraWarrior && out >= 0.35) st.extraWarrior.root.visible = false;
+
+    this.updateWorldTransform(1, out);
+    const camEase = easeInOutCubic(out);
+    this.camera.position.lerpVectors(this.camera.position.clone(), this.savedCamPos, camEase * 0.18 + out * 0.15);
+    this.controls.target.lerp(this.savedTarget, camEase * 0.25);
+    this.camera.lookAt(this.controls.target);
+
+    if (out >= 1) {
+      this.finish(st.outcome, true);
     }
   }
 
+  // ---------------------------------------------------------------- Existing Cinematic Modes (kept for Auto-Duel & AI non-captures)
   applyCameraShake(dt) {
     if (this.shake > 0.001) {
       this.camera.position.x += (Math.random() - 0.5) * this.shake;
@@ -525,7 +742,6 @@ export class ArenaBattleDirector {
     const isRanged = moveInfo.piece === 'b';
     const defIsRanged = moveInfo.captured === 'b';
 
-    // 1. Transform Into Grand Clockwork Arena (0.0 -> 1.1)
     if (t < 1.1) {
       st.phase = 'transform_in';
       this.triggerOnce(st, 'sfx_in', () => {
@@ -583,11 +799,9 @@ export class ArenaBattleDirector {
     atkWarrior.root.scale.setScalar(atkWarrior.scale * 1.62);
     defWarrior.root.scale.setScalar(defWarrior.scale * 1.62);
 
-    // 2. Telegraphed Opening Exchange (1.1 -> 2.15)
     if (t < 2.15) {
       st.phase = 'exchange';
       const u = seg(t, 1.1, 2.15);
-
       this.triggerOnce(st, 'telegraph_open', () => {
         this.spawnTelegraphForPiece(moveInfo.piece, st.atkStartX, st.defStartX - 1.2, st.atkGlow);
         if (moveInfo.piece === 'n') playLanceCharge();
@@ -598,10 +812,8 @@ export class ArenaBattleDirector {
         defWarrior.animatePose(u > 0.42 ? 'block' : 'idle', u, t);
         if (u > 0.36) {
           this.triggerOnce(st, 'open_beam', () => {
-            const from = atkWarrior.getWeaponTipWorld();
-            const to = defWarrior.getChestWorld();
-            this.vfx.spawnEnergyBeam(from, to, st.atkGlow, 0.5);
-            this.vfx.spawnSparks(to, st.atkGlow, 28, 7);
+            this.vfx.spawnEnergyBeam(atkWarrior.getWeaponTipWorld(), defWarrior.getChestWorld(), st.atkGlow, 0.5);
+            this.vfx.spawnSparks(defWarrior.getChestWorld(), st.atkGlow, 28, 7);
             this.setHp(this.hud.hpD, 58);
             this.emitCombatText(new THREE.Vector3(defWarrior.root.position.x, 3.0, 0), '-42', 'damage');
             this.pulsePostFx(0.005, 0.06);
@@ -617,11 +829,6 @@ export class ArenaBattleDirector {
           defWarrior.root.position.x = lerp(st.defStartX, 2.85, r);
           atkWarrior.animatePose(moveInfo.piece === 'n' ? 'thrust' : 'run', r, t);
           defWarrior.animatePose('block', r, t);
-          if (moveInfo.piece === 'n' || moveInfo.piece === 'q') {
-            this.triggerOnce(st, 'open_streaks', () => {
-              this.vfx.spawnSpeedStreaks(new THREE.Vector3(-1.2, 0, 0), 1, st.atkGlow, 12);
-            });
-          }
         } else if (u < 0.72) {
           const s = (u - 0.46) / 0.26;
           atkWarrior.root.position.x = 1.5;
@@ -655,7 +862,6 @@ export class ArenaBattleDirector {
       return;
     }
 
-    // 3. Defender Counterattack (2.15 -> 2.95)
     if (t < 2.95) {
       st.phase = 'counter';
       const u = seg(t, 2.15, 2.95);
@@ -706,7 +912,6 @@ export class ArenaBattleDirector {
       return;
     }
 
-    // 4. Class Signature Finisher with Bullet-Time Slow-Mo (2.95 -> 4.0)
     if (t < 4.0) {
       st.phase = 'finisher';
       const u = seg(t, 2.95, 4.0);
@@ -739,7 +944,6 @@ export class ArenaBattleDirector {
           this.triggerFinisherEffects(st, impactX);
           defWarrior.root.visible = false;
           this.setHp(this.hud.hpD, 0);
-
           playShatter();
           if (moveInfo.isCheckmate) playVictory();
           else if (moveInfo.isCheck) {
@@ -750,7 +954,6 @@ export class ArenaBattleDirector {
           }
           this.showBanner(this.getFinishBanner(moveInfo), 0.95);
         });
-
         atkWarrior.animatePose('victory', (u - 0.48) / 0.52, t);
       }
 
@@ -761,7 +964,6 @@ export class ArenaBattleDirector {
       return;
     }
 
-    // 5. Transform Back to Candlelit Parlor (4.0 -> 4.85)
     st.phase = 'transform_out';
     const out = seg(t, 4.0, 4.85);
     this.triggerOnce(st, 'sfx_out', () => {
@@ -828,8 +1030,7 @@ export class ArenaBattleDirector {
       }
 
       if (obelisk) {
-        const osc = easeOutCubic(seg(t, 0.25, 0.76));
-        obelisk.scale.setScalar(Math.max(0.01, osc));
+        obelisk.scale.setScalar(Math.max(0.01, easeOutCubic(seg(t, 0.25, 0.76))));
       }
 
       if (t >= 0.48) {

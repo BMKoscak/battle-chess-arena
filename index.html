@@ -69,9 +69,10 @@
     </label>
     <label>Arena battles
       <select id="battles">
-        <option value="all" selected>Every move</option>
-        <option value="captures">Captures only</option>
-        <option value="off">Off</option>
+        <option value="play_all" selected>Playable Arena (Every move)</option>
+        <option value="play_captures">Playable Arena (Captures only)</option>
+        <option value="cinematic">Cinematic Auto-Duel</option>
+        <option value="off">Classic Board (Off)</option>
       </select>
     </label>
     <label>Graphics
@@ -117,7 +118,7 @@
         <span class="name" id="nameA"></span>
         <span class="tag" id="tagA">CHALLENGER</span>
       </div>
-      <div class="bar"><div id="hpA"></div></div>
+      <div class="bar"><div id="hpA"></div><span class="hp-num" id="hpNumA"></span></div>
     </div>
     <div class="vs" id="vsBadge">VS</div>
     <div class="fighter right">
@@ -125,11 +126,40 @@
         <span class="tag" id="tagD">GUARDIAN</span>
         <span class="name" id="nameD"></span>
       </div>
-      <div class="bar"><div id="hpD"></div></div>
+      <div class="bar"><div id="hpD"></div><span class="hp-num" id="hpNumD"></span></div>
     </div>
   </div>
   <div id="banner"></div>
-  <button id="skip" class="hidden">Skip ⏩ <kbd>Space</kbd></button>
+
+  <!-- Live Playable Action Combat Bar -->
+  <div id="combatBar" class="hidden">
+    <div class="skill-slot ready">
+      <div class="skill-key">LMB / J</div>
+      <div class="skill-title">Strike</div>
+      <div class="combo-pips">
+        <span class="pip" id="pip1"></span>
+        <span class="pip" id="pip2"></span>
+        <span class="pip" id="pip3"></span>
+      </div>
+    </div>
+    <div class="skill-slot ready" id="specialSlot">
+      <div class="cd-overlay" id="specialCd"></div>
+      <div class="skill-key">RMB / K</div>
+      <div class="skill-title" id="specialName">Special</div>
+    </div>
+    <div class="skill-slot ready" id="dodgeSlot">
+      <div class="cd-overlay" id="dodgeCd"></div>
+      <div class="skill-key">SPACE</div>
+      <div class="skill-title">Dodge</div>
+    </div>
+    <div class="skill-slot ready" id="guardSlot">
+      <div class="skill-key">SHIFT / E</div>
+      <div class="skill-title">Parry</div>
+    </div>
+    <div class="move-hint">WASD Move • Mouse Aim</div>
+  </div>
+
+  <button id="skip" class="hidden">Auto-Resolve ⏩ <kbd>Esc</kbd></button>
 
   <div id="audioToast">♪ Click anywhere to awaken the Orchestra &amp; Arena Audio</div>
 
