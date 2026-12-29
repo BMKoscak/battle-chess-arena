@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Battle Chess Arena — 3D WebGL Chess, Clockwork Cathedral Duels, and Procedural Orchestral Audio">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#2a1929"/>
+      <stop offset="52%" stop-color="#130f1e"/>
+      <stop offset="100%" stop-color="#07060d"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0bd"/>
+      <stop offset="45%" stop-color="#e4b350"/>
+      <stop offset="100%" stop-color="#9e6d20"/>
+    </linearGradient>
+    <linearGradient id="emeraldGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14b88a" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#56f0ff" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#14b88a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="magmaGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff4d1a" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ff7a29" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ff4d1a" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="haloLeft" cx="18%" cy="56%" r="28%">
+      <stop offset="0%" stop-color="#1fd1a5" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#1fd1a5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haloRight" cx="82%" cy="56%" r="28%">
+      <stop offset="0%" stop-color="#ff5a1f" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ff5a1f" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="floorClip">
+      <rect x="24" y="218" width="1152" height="118"/>
+    </clipPath>
+  </defs>
+
+  <!-- Base twilight-obsidian canvas -->
+  <rect width="1200" height="360" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="360" rx="18" fill="url(#haloLeft)"/>
+  <rect width="1200" height="360" rx="18" fill="url(#haloRight)"/>
+
+  <!-- Subtle giant clockwork gear silhouette behind title -->
+  <g transform="translate(600, 178)" opacity="0.18" fill="none" stroke="url(#gold)">
+    <circle r="132" stroke-width="18" stroke-dasharray="18 16"/>
+    <circle r="112" stroke-width="3"/>
+    <circle r="86" stroke-width="2" stroke-dasharray="6 10"/>
+    <circle r="38" stroke-width="3"/>
+    <line x1="-112" y1="0" x2="112" y2="0" stroke-width="2"/>
+    <line x1="0" y1="-112" x2="0" y2="112" stroke-width="2"/>
+    <line x1="-79" y1="-79" x2="79" y2="79" stroke-width="1.5"/>
+    <line x1="79" y1="-79" x2="-79" y2="79" stroke-width="1.5"/>
+  </g>
+
+  <!-- Perspective checkered marble floor grid -->
+  <g clip-path="url(#floorClip)" opacity="0.24" stroke="#e4b350" stroke-width="1">
+    <line x1="24" y1="232" x2="1176" y2="232"/>
+    <line x1="24" y1="254" x2="1176" y2="254"/>
+    <line x1="24" y1="282" x2="1176" y2="282"/>
+    <line x1="24" y1="316" x2="1176" y2="316"/>
+    <line x1="600" y1="210" x2="100" y2="340"/>
+    <line x1="600" y1="210" x2="260" y2="340"/>
+    <line x1="600" y1="210" x2="430" y2="340"/>
+    <line x1="600" y1="210" x2="600" y2="340"/>
+    <line x1="600" y1="210" x2="770" y2="340"/>
+    <line x1="600" y1="210" x2="940" y2="340"/>
+    <line x1="600" y1="210" x2="1100" y2="340"/>
+  </g>
+
+  <!-- Energy duel beams meeting at center -->
+  <rect x="80" y="216" width="490" height="3" fill="url(#emeraldGlow)"/>
+  <rect x="630" y="216" width="490" height="3" fill="url(#magmaGlow)"/>
+
+  <!-- Left chess emblem: Pawn Hero with emerald accent -->
+  <g transform="translate(154, 178)" opacity="0.92">
+    <circle cx="0" cy="0" r="54" fill="none" stroke="#14b88a" stroke-width="2" opacity="0.55"/>
+    <circle cx="0" cy="-24" r="14" fill="#f3ead6" stroke="#e4b350" stroke-width="2"/>
+    <path d="M-16,-6 L16,-6 L12,2 L-12,2 Z" fill="#e4b350"/>
+    <path d="M-11,2 L11,2 L18,32 L-18,32 Z" fill="#f3ead6" stroke="#e4b350" stroke-width="1.5"/>
+    <rect x="-24" y="32" width="48" height="8" rx="3" fill="#e4b350"/>
+    <rect x="-10" y="-26" width="20" height="4" rx="2" fill="#56f0ff" filter="url(#glow)"/>
+  </g>
+
+  <!-- Right chess emblem: The Castled King with magma glow -->
+  <g transform="translate(1046, 178)" opacity="0.92">
+    <circle cx="0" cy="0" r="54" fill="none" stroke="#ff5a1f" stroke-width="2" opacity="0.6"/>
+    <rect x="-3" y="-44" width="6" height="18" rx="1" fill="#e4b350"/>
+    <rect x="-9" y="-38" width="18" height="5" rx="1" fill="#e4b350"/>
+    <path d="M-18,-22 L-10,-12 L0,-24 L10,-12 L18,-22 L15,-6 L-15,-6 Z" fill="#e4b350"/>
+    <path d="M-15,-6 L15,-6 L12,6 L-12,6 Z" fill="#252836" stroke="#ff6b2b" stroke-width="1.8"/>
+    <path d="M-12,6 L12,6 L20,32 L-20,32 Z" fill="#1d202b" stroke="#ff5a1f" stroke-width="1.8"/>
+    <rect x="-25" y="32" width="50" height="8" rx="3" fill="#9c5a2d"/>
+    <circle cx="-5" cy="-1" r="2.2" fill="#ff7a29" filter="url(#glow)"/>
+    <circle cx="5" cy="-1" r="2.2" fill="#ff7a29" filter="url(#glow)"/>
+  </g>
+
+  <!-- Center Title & Subtitle -->
+  <text x="600" y="138" text-anchor="middle" font-family="Georgia, 'Palatino Linotype', serif" font-size="14" letter-spacing="6" fill="#e4b350" opacity="0.92">THREE.JS • BLENDER 5.3 • WEBAUDIO</text>
+  <text x="600" y="196" text-anchor="middle" font-family="Georgia, 'Palatino Linotype', serif" font-weight="900" font-size="64" letter-spacing="5" fill="url(#gold)" filter="url(#glow)">BATTLE CHESS ARENA</text>
+  <text x="600" y="256" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="19" letter-spacing="2.2" fill="#f1e7d2" opacity="0.92">3D WebGL Chess  •  Clockwork Cathedral Duels  •  Procedural Orchestral Audio</text>
+
+  <!-- Floating embers -->
+  <g fill="#ffd166" opacity="0.7">
+    <circle cx="290" cy="84" r="2.2"/>
+    <circle cx="348" cy="272" r="1.8"/>
+    <circle cx="486" cy="64" r="1.6"/>
+    <circle cx="722" cy="74" r="2.0"/>
+    <circle cx="846" cy="264" r="1.9"/>
+    <circle cx="914" cy="96" r="2.4"/>
+    <circle cx="560" cy="296" r="1.7"/>
+    <circle cx="645" cy="304" r="1.5"/>
+  </g>
+
+  <!-- Gilded bronze outer frame -->
+  <rect x="14" y="14" width="1172" height="332" rx="14" fill="none" stroke="url(#gold)" stroke-width="2" opacity="0.75"/>
+  <rect x="22" y="22" width="1156" height="316" rx="10" fill="none" stroke="#e4b350" stroke-width="1" opacity="0.32"/>
+</svg>
