@@ -1,0 +1,22 @@
+{
+  "name": "battle-chess",
+  "version": "1.0.0",
+  "description": "3D Battle Chess Arena with Blender-generated assets and animated warrior duels on every move",
+  "main": "index.html",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

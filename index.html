@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Battle Chess Arena — AAA 3D Edition</title>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div class="load-title">Forging the Clockwork Arena…</div>
+    <div class="load-sub" id="loadStatus">Loading 3D assets</div>
+  </div>
+
+  <!-- Advantage Evaluation Bar -->
+  <div id="evalWrap" title="Material & positional evaluation">
+    <div id="evalTrack">
+      <div id="evalFill"></div>
+    </div>
+    <div id="evalText">0.0</div>
+  </div>
+
+  <div id="panel" class="glass">
+    <h1>⚔ Battle Chess <span>Arena</span></h1>
+    <div id="turn"><span class="dot"></span><span id="turnText">White to move</span></div>
+    <div id="status"></div>
+    <label>Opponent
+      <select id="mode">
+        <option value="ai" selected>Computer (Black)</option>
+        <option value="pvp">Local 2 players</option>
+      </select>
+    </label>
+    <label>Difficulty
+      <select id="difficulty">
+        <option value="1">Easy</option>
+        <option value="2" selected>Normal</option>
+        <option value="3">Hard</option>
+      </select>
+    </label>
+    <label>Arena battles
+      <select id="battles">
+        <option value="all" selected>Every move</option>
+        <option value="captures">Captures only</option>
+        <option value="off">Off</option>
+      </select>
+    </label>
+    <label>Graphics
+      <select id="quality">
+        <option value="ultra" selected>Ultra (Bloom + Grade)</option>
+        <option value="high">High</option>
+        <option value="perf">Performance</option>
+      </select>
+    </label>
+    <div class="row">
+      <button id="newGame">New game</button>
+      <button id="undo">Undo</button>
+    </div>
+    <div class="row">
+      <button id="flipView">Flip View</button>
+      <button id="muteBtn">🔊 Sound</button>
+    </div>
+    <div class="row">
+      <button id="musicBtn">🎵 Music On</button>
+    </div>
+    <div class="hint">Click a piece, then a highlighted square. Drag to orbit, scroll to zoom.</div>
+  </div>
+
+  <div id="side" class="glass">
+    <h2>Fallen</h2>
+    <div class="tray">
+      <div class="tray-head"><span class="lbl">White lost</span><span class="adv" id="advB"></span></div>
+      <div class="pieces" id="capW"></div>
+    </div>
+    <div class="tray">
+      <div class="tray-head"><span class="lbl">Black lost</span><span class="adv" id="advW"></span></div>
+      <div class="pieces" id="capB"></div>
+    </div>
+    <h2>Moves</h2>
+    <ol id="log"></ol>
+  </div>
+
+  <div id="combatTextLayer"></div>
+
+  <div id="battleHud" class="hidden">
+    <div class="fighter left">
+      <div class="name-row">
+        <span class="name" id="nameA"></span>
+        <span class="tag" id="tagA">CHALLENGER</span>
+      </div>
+      <div class="bar"><div id="hpA"></div></div>
+    </div>
+    <div class="vs" id="vsBadge">VS</div>
+    <div class="fighter right">
+      <div class="name-row right-row">
+        <span class="tag" id="tagD">GUARDIAN</span>
+        <span class="name" id="nameD"></span>
+      </div>
+      <div class="bar"><div id="hpD"></div></div>
+    </div>
+  </div>
+  <div id="banner"></div>
+  <button id="skip" class="hidden">Skip ⏩ <kbd>Space</kbd></button>
+
+  <div id="audioToast">♪ Click anywhere to awaken the Orchestra &amp; Arena Audio</div>
+
+  <div id="promo" class="hidden glass">
+    <div class="promo-title">Promote Pawn</div>
+    <div class="choices">
+      <button data-p="q" title="Queen">♛</button>
+      <button data-p="r" title="Rook">♜</button>
+      <button data-p="b" title="Bishop">♝</button>
+      <button data-p="n" title="Knight">♞</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
