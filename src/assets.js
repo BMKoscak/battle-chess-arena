@@ -50,7 +50,7 @@ const SIDE_PALETTE = {
     auraColor: 0xffd166,
     glowColor: 0x56f0ff,
     glowEmit: 0x35d9ff,
-    glowStrength: 2.6,
+    glowStrength: 1.65,
     scarfColor: 0x14b88a,
     scarfEmit: 0x09523d,
     beardColor: 0xf4efe4,
@@ -61,7 +61,7 @@ const SIDE_PALETTE = {
     auraColor: 0xff5a1f,
     glowColor: 0xff6b2b,
     glowEmit: 0xff420e,
-    glowStrength: 3.4,
+    glowStrength: 1.95,
     scarfColor: 0xa61e24,
     scarfEmit: 0x52090c,
     beardColor: 0xd8d3cc,
@@ -165,7 +165,7 @@ function getSideMaterials(color) {
         map: magma.map,
         emissiveMap: magma.emissiveMap,
         emissive: 0xff621a,
-        emissiveIntensity: 2.35,
+        emissiveIntensity: 1.45,
         bumpMap: magma.bumpMap,
         bumpScale: 0.032,
         roughnessMap: magma.roughnessMap,
@@ -282,10 +282,10 @@ function applyParlorMaterials(root) {
     map: clockTex,
     emissiveMap: clockTex,
     emissive: 0xffd38a,
-    emissiveIntensity: 0.65,
+    emissiveIntensity: 0.32,
     roughness: 0.35,
   });
-  const flameMat = createAnimatedFlameMaterial(0xfff0aa, 0xff6214, 3.3);
+  const flameMat = createAnimatedFlameMaterial(0xfff0aa, 0xff6214, 1.85);
   animatedFlameMats.push(flameMat);
   const brassMat = new THREE.MeshStandardMaterial({
     color: 0xd9ad4e,
@@ -346,11 +346,11 @@ function applyArenaMaterials(root) {
     roughnessMap: floorTex.roughnessMap,
     bumpMap: floorTex.bumpMap,
     bumpScale: 0.025,
-    roughness: 0.16,
-    metalness: 0.18,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
-    envMapIntensity: 1.35,
+    roughness: 0.28,
+    metalness: 0.14,
+    clearcoat: 0.52,
+    clearcoatRoughness: 0.18,
+    envMapIntensity: 0.65,
   });
   const colMat = new THREE.MeshStandardMaterial({
     map: marbleLight.map,
@@ -376,19 +376,19 @@ function applyArenaMaterials(root) {
     roughness: 0.24,
     metalness: 0.94,
   });
-  const flameMat = createAnimatedFlameMaterial(0xfff2b2, 0xff5510, 3.8);
+  const flameMat = createAnimatedFlameMaterial(0xfff2b2, 0xff5510, 2.05);
   animatedFlameMats.push(flameMat);
   const winGlowMat = new THREE.MeshStandardMaterial({
     color: 0xffdda3,
     emissive: 0xffa64a,
-    emissiveIntensity: 2.3,
+    emissiveIntensity: 1.20,
     roughness: 0.25,
   });
   const dialMat = new THREE.MeshStandardMaterial({
     map: clockTex,
     emissiveMap: clockTex,
     emissive: 0xffcb78,
-    emissiveIntensity: 1.55,
+    emissiveIntensity: 0.72,
     roughness: 0.32,
   });
   const bannerMat = new THREE.MeshStandardMaterial({
@@ -871,7 +871,7 @@ export function createObelisk(targetSquare, accentColor) {
     const glowMat = new THREE.MeshStandardMaterial({
       color: accentColor,
       emissive: accentColor,
-      emissiveIntensity: 3.4,
+      emissiveIntensity: 1.85,
       roughness: 0.15,
     });
     mesh.traverse((o) => {
@@ -897,7 +897,7 @@ export function createObelisk(targetSquare, accentColor) {
   badge.userData.disposeTex = tex;
   group.add(badge);
 
-  const light = new THREE.PointLight(accentColor, 6.0, 7.5);
+  const light = new THREE.PointLight(accentColor, 3.5, 7.5, 2);
   light.position.set(0, 2.3, 0);
   group.add(light);
 

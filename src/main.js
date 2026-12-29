@@ -89,7 +89,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 0.96;
 appEl.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -99,7 +99,7 @@ scene.fog = new THREE.FogExp2(0x16111e, 0.0175);
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
 scene.environment = envRT.texture;
-scene.environmentIntensity = 0.55;
+scene.environmentIntensity = 0.30;
 pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 180);
@@ -112,9 +112,9 @@ composer.addPass(new RenderPass(scene, camera));
 
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.50,
-  0.62,
-  0.84,
+  0.20,
+  0.35,
+  1.38,
 );
 composer.addPass(bloomPass);
 
@@ -136,13 +136,17 @@ function applyQuality(mode) {
   } else if (mode === 'high') {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     bloomPass.enabled = true;
-    bloomPass.strength = 0.42;
+    bloomPass.strength = 0.14;
+    bloomPass.threshold = 1.45;
+    bloomPass.radius = 0.30;
     gradePass.enabled = true;
     useComposer = true;
   } else {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     bloomPass.enabled = true;
-    bloomPass.strength = 0.50;
+    bloomPass.strength = 0.20;
+    bloomPass.threshold = 1.38;
+    bloomPass.radius = 0.35;
     gradePass.enabled = true;
     useComposer = true;
   }
@@ -163,10 +167,10 @@ controls.target.set(0, 0.25, 0);
 controls.update();
 
 // ---------------------------------------------------------------- Lighting
-const hemi = new THREE.HemisphereLight(0xd9e4ff, 0x3b2516, 0.72);
+const hemi = new THREE.HemisphereLight(0xd9e4ff, 0x3b2516, 0.50);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffe6bf, 2.25);
+const sun = new THREE.DirectionalLight(0xffe6bf, 1.45);
 sun.position.set(9, 16, 11);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -180,7 +184,7 @@ sun.shadow.camera.bottom = -d;
 sun.shadow.bias = -0.0005;
 scene.add(sun);
 
-const moonRim = new THREE.DirectionalLight(0x6b9eff, 0.85);
+const moonRim = new THREE.DirectionalLight(0x6b9eff, 0.55);
 moonRim.position.set(-12, 9, -11);
 scene.add(moonRim);
 
@@ -1001,7 +1005,7 @@ function animate() {
   // Organic tabletop candle flicker
   candleLights.forEach((l, i) => {
     const f = 0.85 + Math.sin(elapsed * 12 + i * 2.1) * 0.1 + Math.sin(elapsed * 23 + i) * 0.06;
-    l.intensity = 15 * f;
+    l.intensity = 4.5 * f;
   });
 
   // Drift golden ambient embers
@@ -1047,7 +1051,7 @@ async function boot() {
       [5.9, 0.85, 1.8],
     ];
     for (const [cx, cy, cz] of candleCoords) {
-      const l = new THREE.PointLight(0xff9c42, 15, 15, 1.4);
+      const l = new THREE.PointLight(0xff9c42, 4.5, 11, 2);
       l.position.set(cx, cy, cz);
       parlorRoot.add(l);
       candleLights.push(l);

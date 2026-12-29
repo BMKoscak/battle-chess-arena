@@ -92,22 +92,22 @@ export class ArenaBattleDirector {
       const a = (Math.PI * 2 * (i + 0.5)) / 6;
       const lx = 11.2 * Math.cos(a);
       const lz = -11.2 * Math.sin(a);
-      const light = new THREE.PointLight(0xff9438, 0, 18, 1.35);
+      const light = new THREE.PointLight(0xff9438, 0, 15, 2);
       light.position.set(lx, 3.65, lz);
       this.arenaRoot.add(light);
       this.candelabraLights.push(light);
     }
 
     // Overhead warm cathedral spotlight
-    this.spotLight = new THREE.SpotLight(0xffe1ad, 0, 44, Math.PI * 0.35, 0.55, 1.0);
+    this.spotLight = new THREE.SpotLight(0xffe1ad, 0, 38, Math.PI * 0.36, 0.6, 1.8);
     this.spotLight.position.set(0, 16, 4);
     this.spotLight.target.position.set(0, 0, 0);
     this.arenaRoot.add(this.spotLight);
     this.arenaRoot.add(this.spotLight.target);
 
     // Dynamic colored fighter ground-glow lights (reflect across glossy marble!)
-    this.atkLight = new THREE.PointLight(0x56f0ff, 0, 8.5, 1.4);
-    this.defLight = new THREE.PointLight(0xff5a1f, 0, 8.5, 1.4);
+    this.atkLight = new THREE.PointLight(0x56f0ff, 0, 7.5, 2);
+    this.defLight = new THREE.PointLight(0xff5a1f, 0, 7.5, 2);
     this.stage.add(this.atkLight);
     this.stage.add(this.defLight);
 
@@ -398,22 +398,22 @@ export class ArenaBattleDirector {
 
     // Track dynamic colored fighter glow lights across the glossy marble floor
     this.atkLight.position.set(st.atkWarrior.root.position.x, 1.5, st.atkWarrior.root.position.z + 0.5);
-    this.atkLight.intensity = st.atkWarrior.root.visible ? 16 : 0;
+    this.atkLight.intensity = st.atkWarrior.root.visible ? 5.5 : 0;
     if (st.defWarrior) {
       this.defLight.position.set(st.defWarrior.root.position.x, 1.5, st.defWarrior.root.position.z + 0.5);
-      this.defLight.intensity = st.defWarrior.root.visible ? 18 : 0;
+      this.defLight.intensity = st.defWarrior.root.visible ? 6.0 : 0;
     } else if (st.obelisk) {
       this.defLight.position.set(st.obelisk.position.x, 1.8, 0.5);
-      this.defLight.intensity = st.obelisk.visible ? 12 : 0;
+      this.defLight.intensity = st.obelisk.visible ? 4.0 : 0;
     }
 
     // Flicker candelabra lights & cathedral spotlight
     const vis = clamp01((this.arenaRoot.position.y + 18) / 18);
     this.candelabraLights.forEach((l, i) => {
       const flicker = 0.84 + Math.sin(this.shaderTime * 14 + i * 2.1) * 0.12 + Math.sin(this.shaderTime * 27 + i) * 0.06;
-      l.intensity = 30 * vis * flicker;
+      l.intensity = 8.5 * vis * flicker;
     });
-    this.spotLight.intensity = 105 * vis;
+    this.spotLight.intensity = 18 * vis;
 
     if (st.kind === 'duel') {
       this.updateDuel(st, t);
@@ -515,7 +515,7 @@ export class ArenaBattleDirector {
     this.emitCombatText(new THREE.Vector3(impactX, 3.3, 0), moveInfo.isCheckmate ? 'OBLITERATED!' : 'CRIT -88!', 'crit');
     this.emitCombatText(new THREE.Vector3(impactX + 0.5, 2.5, 0.4), 'SHATTERED!', 'shatter');
 
-    this.pulsePostFx(0.011, 0.3);
+    this.pulsePostFx(0.008, 0.12);
     this.shake = 0.72;
     this.slowMoTimer = 0.26;
   }
@@ -530,7 +530,7 @@ export class ArenaBattleDirector {
       st.phase = 'transform_in';
       this.triggerOnce(st, 'sfx_in', () => {
         playTransformIn();
-        this.pulsePostFx(0.008, 0.16);
+        this.pulsePostFx(0.006, 0.06);
         this.showBanner('BATTLE!', 0.85);
       });
 
@@ -555,7 +555,7 @@ export class ArenaBattleDirector {
           this.vfx.spawnTransformVortex(new THREE.Vector3(st.defStartX, 0, 0), st.defGlow, 0.65);
           this.vfx.spawnShockwave(new THREE.Vector3(st.atkStartX, 0.06, 0), st.atkAccent, 3.4, 0.48);
           this.vfx.spawnShockwave(new THREE.Vector3(st.defStartX, 0.06, 0), st.defAccent, 3.4, 0.48);
-          this.pulsePostFx(0.007, 0.14);
+          this.pulsePostFx(0.005, 0.06);
         });
       }
 
@@ -604,7 +604,7 @@ export class ArenaBattleDirector {
             this.vfx.spawnSparks(to, st.atkGlow, 28, 7);
             this.setHp(this.hud.hpD, 58);
             this.emitCombatText(new THREE.Vector3(defWarrior.root.position.x, 3.0, 0), '-42', 'damage');
-            this.pulsePostFx(0.006, 0.14);
+            this.pulsePostFx(0.005, 0.06);
             this.shake = 0.28;
             playMagicBeam();
             playClash();
@@ -635,7 +635,7 @@ export class ArenaBattleDirector {
             this.vfx.spawnShockwave(new THREE.Vector3(2.15, 0.08, 0), st.atkAccent, 3.3, 0.38);
             this.setHp(this.hud.hpD, 56);
             this.emitCombatText(new THREE.Vector3(2.85, 3.1, 0), '-44', 'damage');
-            this.pulsePostFx(0.006, 0.14);
+            this.pulsePostFx(0.005, 0.06);
             this.shake = 0.34;
             playSwing();
             playClash();
@@ -694,7 +694,7 @@ export class ArenaBattleDirector {
             this.vfx.spawnSlashArc(new THREE.Vector3(-0.7, 1.9, 0.28), -Math.PI / 2, st.defGlow, 2.2);
             this.setHp(this.hud.hpA, 74);
             this.emitCombatText(new THREE.Vector3(-1.9, 2.95, 0), 'PARRY!', 'parry');
-            this.pulsePostFx(0.005, 0.1);
+            this.pulsePostFx(0.004, 0.05);
             this.shake = 0.3;
             playSwing();
             playClash();
@@ -793,7 +793,7 @@ export class ArenaBattleDirector {
       st.phase = 'transform_in';
       this.triggerOnce(st, 'claim_in', () => {
         playTransformIn();
-        this.pulsePostFx(0.006, 0.14);
+        this.pulsePostFx(0.005, 0.05);
         this.showBanner(
           moveInfo.flags?.includes('k') || moveInfo.flags?.includes('q')
             ? 'CASTLING!'
@@ -905,7 +905,7 @@ export class ArenaBattleDirector {
           if (obelisk) obelisk.visible = false;
           this.setHp(this.hud.hpD, 0);
           this.emitCombatText(new THREE.Vector3(st.defStartX, 3.1, 0), 'CLAIMED!', 'shatter');
-          this.pulsePostFx(0.008, 0.22);
+          this.pulsePostFx(0.006, 0.08);
           this.shake = 0.5;
           this.slowMoTimer = 0.16;
           playShatter();

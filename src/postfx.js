@@ -101,7 +101,7 @@ export function createVolumetricGodRays() {
         float fresnel = pow(abs(dot(normalize(vNormalView), normalize(vViewPos))), 1.7);
         float verticalFade = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
         float shimmer = 0.84 + 0.16 * sin(vUv.y * 12.0 - uTime * 0.7 + vUv.x * 6.283);
-        float alpha = fresnel * verticalFade * shimmer * 0.14;
+        float alpha = fresnel * verticalFade * shimmer * 0.065;
         gl_FragColor = vec4(uColor * 1.35, alpha);
       }
     `,
